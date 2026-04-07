@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>凯撒密码解密挑战</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: rgba(255, 255, 255, 0.06);
+      --card: rgba(13, 18, 36, 0.88);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --text: #f5f7fb;
+      --muted: #9ca7c2;
+      --primary: #7c9cff;
+      --primary-strong: #5c7cff;
+      --success: #38d39f;
+      --danger: #ff7a90;
+      --warning: #f6c65b;
+      --shadow: 0 20px 70px rgba(0, 0, 0, 0.35);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --max-width: 860px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(124, 156, 255, 0.25), transparent 28%),
+        radial-gradient(circle at right center, rgba(56, 211, 159, 0.12), transparent 25%),
+        linear-gradient(135deg, #07111f 0%, #0d1224 45%, #121933 100%);
+      display: flex;
+      justify-content: center;
+      padding: 36px 18px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: var(--max-width);
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero,
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero {
+      padding: 30px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -40px -60px auto;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(124, 156, 255, 0.25), transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(124, 156, 255, 0.14);
+      color: #d8e2ff;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 640px;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .grid {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 1.2fr 0.9fr;
+    }
+
+    .panel {
+      padding: 24px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .tag {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .cipher-box,
+    .decode-box,
+    .status-box,
+    .choice {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--bg-soft);
+      border-radius: var(--radius-lg);
+    }
+
+    .cipher-box {
+      padding: 18px;
+      min-height: 120px;
+    }
+
+    .cipher-label,
+    .section-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .cipher-text,
+    .decode-text {
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1.5;
+      letter-spacing: 0.06em;
+      word-break: break-word;
+      font-weight: 700;
+    }
+
+    .cipher-note,
+    .helper-text,
+    .status-tip {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .controls {
+      display: grid;
+      gap: 14px;
+    }
+
+    .range-wrap {
+      padding: 16px;
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .range-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+
+    .range-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary);
+      min-width: 46px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      accent-color: var(--primary);
+    }
+
+    .button-row,
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+      color: white;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-danger {
+      background: rgba(255, 122, 144, 0.14);
+      color: #ffd4db;
+      border: 1px solid rgba(255, 122, 144, 0.18);
+    }
+
+    .decode-box,
+    .status-box {
+      padding: 16px;
+    }
+
+    .status-box.success {
+      border-color: rgba(56, 211, 159, 0.35);
+      background: rgba(56, 211, 159, 0.12);
+    }
+
+    .status-box.fail {
+      border-color: rgba(255, 122, 144, 0.35);
+      background: rgba(255, 122, 144, 0.12);
+    }
+
+    .status-box.info {
+      border-color: rgba(124, 156, 255, 0.28);
+      background: rgba(124, 156, 255, 0.12);
+    }
+
+    .status-title {
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .choice-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .choice {
+      width: 100%;
+      text-align: left;
+      padding: 16px;
+      color: var(--text);
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .choice:hover {
+      border-color: rgba(124, 156, 255, 0.4);
+      background: rgba(124, 156, 255, 0.12);
+    }
+
+    .choice.selected {
+      border-color: rgba(124, 156, 255, 0.55);
+      background: rgba(124, 156, 255, 0.18);
+    }
+
+    .choice.correct {
+      border-color: rgba(56, 211, 159, 0.45);
+      background: rgba(56, 211, 159, 0.16);
+    }
+
+    .choice.wrong {
+      border-color: rgba(255, 122, 144, 0.45);
+      background: rgba(255, 122, 144, 0.16);
+    }
+
+    .choice-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      flex: none;
+    }
+
+    .choice-content {
+      flex: 1;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .stat {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-weight: 800;
+      font-size: 24px;
+    }
+
+    .footnote {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding-bottom: 8px;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div class="eyebrow">🔐 Caesar Cipher Game</div>
+      <h1>凯撒密码解密挑战</h1>
+      <p class="subtitle">
+        每轮都会随机抽取一句英文短句，再用随机位移数进行凯撒加密。你需要在有限次数内选择位移、确认解码结果，并从 4 个选项里找出真正的原文。
+      </p>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-title">
+          <h2>密文挑战区</h2>
+          <span class="tag">随机题目</span>
+        </div>
+
+        <div class="cipher-box">
+          <div class="cipher-label">当前密文</div>
+          <div class="cipher-text" id="cipherText">-</div>
+          <div class="cipher-note">提示：只对英文字母做凯撒位移，空格和标点保持不变。</div>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-label">剩余尝试</div>
+            <div class="stat-value" id="attemptsLeft">3</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">当前回合</div>
+            <div class="stat-value" id="roundCount">1</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">是否作弊</div>
+            <div class="stat-value" id="cheatState">否</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <h2>操作面板</h2>
+          <span class="tag">限次确认</span>
+        </div>
+
+        <div class="controls">
+          <div class="range-wrap">
+            <div class="range-header">
+              <div>
+                <div class="section-label">选择移位数 k</div>
+                <div class="helper-text">每点一次“确认移位”都会消耗 1 次尝试。</div>
+              </div>
+              <div class="range-value" id="shiftValue">1</div>
+            </div>
+            <input type="range" id="shiftSlider" min="1" max="25" value="1" />
+          </div>
+
+          <div class="button-row">
+            <button class="btn-primary" id="confirmShiftBtn">确认移位</button>
+            <button class="btn-secondary" id="cheatBtn">作弊：显示答案</button>
+            <button class="btn-danger" id="newGameBtn">再玩一次</button>
+          </div>
+
+          <div class="decode-box">
+            <div class="section-label">本次移位解码结果</div>
+            <div class="decode-text" id="decodedPreview">请先确认一个移位数</div>
+            <div class="helper-text" id="decodeHint">确认后这里会直接显示按该位移数解码出来的文本。</div>
+          </div>
+
+          <div class="status-box info" id="statusBox">
+            <div class="status-title" id="statusTitle">准备开始</div>
+            <div class="status-tip" id="statusText">请选择位移数，然后点击“确认移位”。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <h2>选择正确原文</h2>
+        <span class="tag">3 个干扰项 + 1 个正确项</span>
+      </div>
+
+      <div class="helper-text">
+        当你确认移位后，会出现一个解码结果。请根据它，从下面 4 个选项中选出真正的原文。你不需要手动输入答案。
+      </div>
+
+      <div class="choice-list" id="choiceList"></div>
+
+      <div class="action-row" style="margin-top: 16px;">
+        <button class="btn-primary" id="submitAnswerBtn" disabled>提交选择</button>
+      </div>
+    </section>
+
+    <div class="footnote">设计风格参考了 VoltAgent / awesome-design-md 这类 DESIGN.md 项目的深色卡片、柔和高亮与玻璃拟态方向，但这里是我按你的小游戏需求重新实现的简化版本。 </div>
+  </main>
+
+  <script>
+    const phrases = [
+      "hello world",
+      "keep moving forward",
+      "coding is magical",
+      "small steps every day",
+      "never stop learning",
+      "practice makes progress",
+      "dream big start small",
+      "focus beats noise",
+      "stay curious always",
+      "you can do this",
+      "patience builds mastery",
+      "brave hearts win"
+    ];
+
+    const maxAttempts = 3;
+    let currentRound = 1;
+    let originalText = "";
+    let cipherText = "";
+    let actualShift = 0;
+    let attemptsUsed = 0;
+    let currentDecodedText = "";
+    let selectedAnswer = "";
+    let hasCheated = false;
+    let gameEnded = false;
+
+    const cipherTextEl = document.getElementById("cipherText");
+    const attemptsLeftEl = document.getElementById("attemptsLeft");
+    const roundCountEl = document.getElementById("roundCount");
+    const cheatStateEl = document.getElementById("cheatState");
+    const shiftSliderEl = document.getElementById("shiftSlider");
+    const shiftValueEl = document.getElementById("shiftValue");
+    const decodedPreviewEl = document.getElementById("decodedPreview");
+    const decodeHintEl = document.getElementById("decodeHint");
+    const choiceListEl = document.getElementById("choiceList");
+    const statusBoxEl = document.getElementById("statusBox");
+    const statusTitleEl = document.getElementById("statusTitle");
+    const statusTextEl = document.getElementById("statusText");
+    const submitAnswerBtnEl = document.getElementById("submitAnswerBtn");
+    const confirmShiftBtnEl = document.getElementById("confirmShiftBtn");
+    const cheatBtnEl = document.getElementById("cheatBtn");
+    const newGameBtnEl = document.getElementById("newGameBtn");
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandomItem(items) {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function caesarEncrypt(str, shift) {
+      return str.split("").map((char) => {
+        const code = char.charCodeAt(0);
+
+        if (code >= 65 && code <= 90) {
+          return String.fromCharCode(((code - 65 + shift) % 26) + 65);
+        }
+
+        if (code >= 97 && code <= 122) {
+          return String.fromCharCode(((code - 97 + shift) % 26) + 97);
+        }
+
+        return char;
+      }).join("");
+    }
+
+    function caesarDecrypt(str, shift) {
+      return caesarEncrypt(str, 26 - (shift % 26));
+    }
+
+    function getWrongOptions(correctAnswer) {
+      const pool = phrases.filter((item) => item !== correctAnswer);
+      const wrongs = [];
+      while (wrongs.length < 3 && pool.length > 0) {
+        const index = Math.floor(Math.random() * pool.length);
+        wrongs.push(pool[index]);
+        pool.splice(index, 1);
+      }
+      return wrongs;
+    }
+
+    function renderChoices() {
+      const options = shuffle([originalText, ...getWrongOptions(originalText)]);
+      const labels = ["A", "B", "C", "D"];
+
+      choiceListEl.innerHTML = "";
+      selectedAnswer = "";
+      submitAnswerBtnEl.disabled = true;
+
+      options.forEach((option, index) => {
+        const button = document.createElement("button");
+        button.className = "choice";
+        button.type = "button";
+        button.dataset.value = option;
+        button.innerHTML = `
+          <span class="choice-badge">${labels[index]}</span>
+          <span class="choice-content">${option}</span>
+        `;
+
+        button.addEventListener("click", () => {
+          if (gameEnded) return;
+          document.querySelectorAll(".choice").forEach((node) => node.classList.remove("selected"));
+          button.classList.add("selected");
+          selectedAnswer = option;
+          submitAnswerBtnEl.disabled = false;
+        });
+
+        choiceListEl.appendChild(button);
+      });
+    }
+
+    function updateStatus(type, title, text) {
+      statusBoxEl.className = `status-box ${type}`;
+      statusTitleEl.textContent = title;
+      statusTextEl.textContent = text;
+    }
+
+    function updateAttemptsUI() {
+      const left = maxAttempts - attemptsUsed;
+      attemptsLeftEl.textContent = left;
+      confirmShiftBtnEl.disabled = left <= 0 || gameEnded;
+      shiftSliderEl.disabled = left <= 0 || gameEnded;
+
+      if (left <= 0 && !gameEnded) {
+        updateStatus("fail", "移位次数已用尽", "你已经不能继续试位移了，请直接根据当前信息选择答案，或者点击“再玩一次”。");
+      }
+    }
+
+    function updateCheatUI() {
+      cheatStateEl.textContent = hasCheated ? "是" : "否";
+    }
+
+    function revealChoiceResult(correctAnswer, pickedAnswer) {
+      document.querySelectorAll(".choice").forEach((button) => {
+        const value = button.dataset.value;
+        if (value === correctAnswer) {
+          button.classList.add("correct");
+        } else if (value === pickedAnswer) {
+          button.classList.add("wrong");
+        }
+      });
+    }
+
+    function startNewGame() {
+      originalText = pickRandomItem(phrases);
+      actualShift = randomInt(1, 25);
+      cipherText = caesarEncrypt(originalText, actualShift);
+      attemptsUsed = 0;
+      currentDecodedText = "";
+      selectedAnswer = "";
+      hasCheated = false;
+      gameEnded = false;
+
+      cipherTextEl.textContent = cipherText;
+      shiftSliderEl.value = 1;
+      shiftValueEl.textContent = 1;
+      decodedPreviewEl.textContent = "请先确认一个移位数";
+      decodeHintEl.textContent = "确认后这里会直接显示按该位移数解码出来的文本。";
+      roundCountEl.textContent = currentRound;
+      updateCheatUI();
+      updateAttemptsUI();
+      renderChoices();
+      updateStatus("info", "新回合已开始", "先选一个移位数，再点击“确认移位”查看解码结果。你总共有 3 次确认机会。");
+    }
+
+    shiftSliderEl.addEventListener("input", (event) => {
+      shiftValueEl.textContent = event.target.value;
+    });
+
+    confirmShiftBtnEl.addEventListener("click", () => {
+      if (gameEnded || attemptsUsed >= maxAttempts) return;
+
+      const chosenShift = Number(shiftSliderEl.value);
+      currentDecodedText = caesarDecrypt(cipherText, chosenShift);
+      attemptsUsed += 1;
+
+      decodedPreviewEl.textContent = currentDecodedText;
+      decodeHintEl.textContent = `你刚刚确认了移位数 k = ${chosenShift}。这是第 ${attemptsUsed} 次尝试。`;
+
+      if (currentDecodedText === originalText) {
+        updateStatus("success", "位移解码正确", "你已经找到了正确位移。现在直接在下方选择与解码结果一致的原文即可。");
+      } else {
+        const left = maxAttempts - attemptsUsed;
+        updateStatus(
+          left > 0 ? "info" : "fail",
+          left > 0 ? "这次位移不对" : "位移次数已耗尽",
+          left > 0
+            ? `当前解码结果不是正确答案，你还剩 ${left} 次移位确认机会。`
+            : "你不能继续确认新的移位数了，只能根据现有结果选择答案，或重新开始。"
+        );
+      }
+
+      updateAttemptsUI();
+    });
+
+    cheatBtnEl.addEventListener("click", () => {
+      if (gameEnded) return;
+      hasCheated = true;
+      currentDecodedText = originalText;
+      decodedPreviewEl.textContent = `${originalText}（正确位移 k = ${actualShift}）`;
+      decodeHintEl.textContent = "作弊已启用：已显示正确答案和真实位移数。";
+      updateCheatUI();
+      updateStatus("success", "作弊成功", "答案已经告诉你了，现在你可以直接在下方选出正确原文。");
+    });
+
+    submitAnswerBtnEl.addEventListener("click", () => {
+      if (!selectedAnswer || gameEnded) return;
+
+      gameEnded = true;
+      confirmShiftBtnEl.disabled = true;
+      shiftSliderEl.disabled = true;
+      submitAnswerBtnEl.disabled = true;
+      cheatBtnEl.disabled = true;
+
+      revealChoiceResult(originalText, selectedAnswer);
+
+      if (selectedAnswer === originalText) {
+        updateStatus("success", "成功解密", hasCheated ? "你选中了正确答案，不过这一轮使用了作弊键。" : "恭喜，你成功解密并选中了正确原文！");
+      } else {
+        updateStatus("fail", "解密失败", `正确答案是：${originalText}。点击“再玩一次”开始新回合。`);
+      }
+    });
+
+    newGameBtnEl.addEventListener("click", () => {
+      currentRound += 1;
+      cheatBtnEl.disabled = false;
+      startNewGame();
+    });
+
+    startNewGame();
+  </script>
+</body>
+</html>
